@@ -642,21 +642,29 @@ def ingredient_amount_factory(
         MULTIPLIER = True
         quantity = quantity.removesuffix("x")
 
-    if is_range(quantity):
-        # If range, set quantity to min of range, set quantity_max to max
-        # of range, set RANGE flag to True
-        range_parts = [to_frac(x) for x in quantity.split("-")]
-        _quantity = min(range_parts)
-        quantity_max = max(range_parts)
-        RANGE = True
-    elif is_float(quantity) or is_fraction(quantity):
-        # If float or fraction, set quantity_max = quantity
-        _quantity = to_frac(quantity)
+    try:
+        if is_range(quantity):
+            # If range, set quantity to min of range, set quantity_max to max
+            # of range, set RANGE flag to True
+            range_parts = [to_frac(x) for x in quantity.split("-")]
+            _quantity = min(range_parts)
+            quantity_max = max(range_parts)
+            RANGE = True
+        elif is_float(quantity) or is_fraction(quantity):
+            # If float or fraction, set quantity_max = quantity
+            _quantity = to_frac(quantity)
+            quantity_max = _quantity
+        else:
+            _quantity = quantity
+            # Fallback to setting quantity_max to quantity
+            quantity_max = _quantity
+    except ZeroDivisionError:
+        # Fractions with a zero denominator, e.g. 1/0, are not valid numbers so keep
+        # the quantity as a string, converting any fraction markers back to text.
+        _quantity = quantity.replace("-#", "-").replace("#", " ").replace("$", "/")
+        _quantity = _quantity.strip()
         quantity_max = _quantity
-    else:
-        _quantity = quantity
-        # Fallback to setting quantity_max to quantity
-        quantity_max = _quantity
+        RANGE = False
 
     _unit = unit
     # Handle can units because the PreProcessor converted standard cans to string like
